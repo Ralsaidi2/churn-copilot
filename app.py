@@ -10,7 +10,13 @@ from anthropic.types import Message
 from dotenv import load_dotenv
 
 from agent import answer_text, cited_rules, run_agent
-from scoring import CUSTOMERS, risk_level, score_customer, score_everyone
+from scoring import (
+    CUSTOMERS,
+    HISTORICAL_NOTE,
+    risk_level,
+    score_customer,
+    score_everyone,
+)
 from search import CHUNKS
 
 RULE_TEXT = {chunk["heading"]: chunk["text"] for chunk in CHUNKS}
@@ -72,7 +78,8 @@ def show_overview() -> None:
     scores = score_everyone()
 
     # Cards - average, then the count at each level
-    st.header("Your customers at a glance")
+    st.markdown("#### Your customers at a glance")
+    st.caption(HISTORICAL_NOTE)
     average, *levels = st.columns(4)
     average.info(f"### {scores['leave_in_100'].mean():.0f} in 100\nAverage risk")
     for column, level in zip(levels, ["High", "Medium", "Low"]):
@@ -80,7 +87,7 @@ def show_overview() -> None:
             show_level_card(level, f"### {(scores['level'] == level).sum():,}\n{level} risk")
 
     # Call list - the five at highest risk
-    st.subheader("Highest risk customers")
+    st.markdown("#### Highest risk customers")
     with st.container(border=True, gap="xxsmall"):
         for customer in scores.head(5).itertuples():
             name, risk, tenure, bill = st.columns([3, 2, 2, 2], vertical_alignment="center")
@@ -197,7 +204,7 @@ def copilot_page() -> None:
         )
         if customer_id:
             show_customer(customer_id)
-        st.caption("Larkline Telecom and its playbook are fictional.")
+        st.caption("Larkline Telecom and its playbook are fictional. Customers are historical.")
 
     # Chat - earlier turns, then suggestions if it is empty
     for turn in st.session_state.turns:

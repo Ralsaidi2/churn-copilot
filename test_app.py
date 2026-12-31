@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
 
-from scoring import CUSTOMERS, score_customer, score_everyone
+from scoring import CUSTOMERS, HISTORICAL_NOTE, score_customer, score_everyone
 from test_agent import Fake, FakeClient, text_reply, tool_call, tool_reply
 
 CUSTOMER = CUSTOMERS.index[CUSTOMERS["Contract"] == "Month-to-month"][0]
@@ -30,7 +30,7 @@ class AppTests(unittest.TestCase):
         app.button[0].click().run()
         self.assertFalse(app.exception)
         self.assertEqual(app.selectbox[0].value, top[0])
-        self.assertNotIn("Your customers at a glance", [h.value for h in app.header])
+        self.assertNotIn(HISTORICAL_NOTE, [caption.value for caption in app.caption])
 
     def test_customer_panel_shows_model_score(self) -> None:
         app = open_app()
@@ -67,6 +67,12 @@ class AppTests(unittest.TestCase):
             app.chat_input[0].set_value("Hi").run()
         self.assertIn("Something went wrong", app.error[-1].value)
         self.assertEqual(app.session_state.messages, [])
+
+    def test_both_pages_say_customers_are_historical(self) -> None:
+        self.assertIn("561 of these 2,113", HISTORICAL_NOTE)
+        for file in ("app.py", "customer_data.py"):
+            page = AppTest.from_file(file, default_timeout=60).run()
+            self.assertIn(HISTORICAL_NOTE, [caption.value for caption in page.caption])
 
     def test_data_page_search(self) -> None:
         page = AppTest.from_file("customer_data.py", default_timeout=60).run()

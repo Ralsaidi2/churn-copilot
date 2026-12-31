@@ -1,8 +1,11 @@
 # churn-copilot
 AI agent that helps telecom account managers spot customers likely to churn, understand why, and find retention offers in the sales playbook. Built with the Claude API and logistic regression.
 
+![Opening screen: average risk, customers at each risk level, and the highest risk customers](images/home.png)
+
 The company and its sales playbook are fictional. The customer data is IBM's public Telco churn
-sample dataset.
+sample dataset. It is historical: 561 of the 2,113 customers in the app have already left, so the app
+is a demo of how the tool would work, not a live call list.
 
 ## Status
 
@@ -12,10 +15,12 @@ answers, and numbers written as the playbook writes them.
 
 ## Setup
 
+Needs Python 3.14.
+
 ```bash
-python3 -m venv .venv
+python3.14 -m venv .venv
 source .venv/bin/activate
-pip install pandas scikit-learn scipy sentence-transformers anthropic python-dotenv streamlit
+pip install -r requirements.txt
 python playbook_index.py        # build the playbook index, needed before search or tests
 streamlit run app.py            # chat app
 python evaluate.py              # test set AUC and calibration
@@ -110,3 +115,17 @@ Retrieval was measured on 50 questions, each with one right rule:
 
 BM25 did not help. Reranking matched `bge-small` in the top 5 but needs a second model. The method
 was chosen on these same 50 questions, so its score is slightly optimistic.
+
+## What I'd change in production
+
+- **Predict the future.** Use only what is known on one date to predict who leaves in the next 60 days,
+  then test on later months. This dataset has no dates, so it can't show how well that would work.
+- **Measure whether offers work.** Give offers to some at-risk customers and not to a random group of
+  others, then compare how many stay. After that, target customers by the value an offer is expected to
+  save minus its cost, not by risk alone.
+- **Save and version the model.** The app refits the model every time it starts. A live system should
+  load a saved version, so every score can be traced to the model that made it.
+- **Monitor it.** Track calibration, changes in the customer data, answer quality, API cost, and speed.
+- **Control access.** Add a login, limit managers to their own accounts, and keep an audit log.
+- **Review privacy.** The agent sends customer profiles to the Claude API. Real customer data would need
+  a privacy review, and only the fields the agent needs should be sent.

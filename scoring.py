@@ -13,6 +13,12 @@ TRAIN, _test = split_customers(load_customers())
 CUSTOMERS = _test.drop(columns="Churn").set_index("customerID")
 MODEL = fit_model(TRAIN)
 
+# Label - shown wherever the app lists customers
+HISTORICAL_NOTE = (
+    f"Historical sample data. {_test['Churn'].sum():,} of these {len(_test):,} customers "
+    "have already left, so this is a demo, not a live call list."
+)
+
 
 def find_customer(customer_id: str) -> pd.DataFrame:
     """One-row table for a customer."""

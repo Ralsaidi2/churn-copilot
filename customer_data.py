@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from scoring import CUSTOMERS, score_everyone
+from scoring import CUSTOMERS, HISTORICAL_NOTE, score_everyone
 
 # Table - risk first, then the raw columns, highest risk on top
 risk = score_everyone()[["leave_in_100", "level"]]
@@ -14,6 +14,7 @@ table.columns = table.columns.str.replace(r"([a-z])([A-Z])", r"\1 \2", regex=Tru
 
 st.set_page_config(layout="wide")
 st.header("Customer data")
+st.caption(HISTORICAL_NOTE)
 
 # Search - any part of a customer ID
 search = st.text_input("Search by customer ID", placeholder="For example 1452 or KIOVK")

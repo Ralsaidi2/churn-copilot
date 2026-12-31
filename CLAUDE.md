@@ -104,9 +104,9 @@ Known issues to expect:
 
 Add the setup, run, test, and eval commands here as they are created.
 
-- Create the environment: `python3 -m venv .venv`
+- Create the environment (Python 3.14): `python3.14 -m venv .venv`
 - Activate it before every command below: `source .venv/bin/activate`
-- Setup: `pip install pandas scikit-learn scipy sentence-transformers anthropic python-dotenv streamlit`
+- Setup: `pip install -r requirements.txt`
 - Run the app: `streamlit run app.py`
 - Build the playbook index: `python playbook_index.py`
 - Assumption checks: `python assumptions.py`
