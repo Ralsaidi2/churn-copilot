@@ -5,7 +5,7 @@ import pandas as pd
 from scipy.stats import chi2
 from sklearn.linear_model import LogisticRegression
 
-from assumptions import ALPHA, cooks_distance, log_likelihood
+from assumptions import ALPHA, cooks_distance, log_likelihood, vif_table
 from data import load_customers, split_customers
 
 # Not candidates - ID, outcome, raw tenure (binned), charges (extreme VIF)
@@ -66,6 +66,17 @@ def select_variables(train: pd.DataFrame) -> list[str]:
         variables.remove(weakest)
 
 
+def joint_test(train: pd.DataFrame) -> dict[str, float]:
+    """Likelihood-ratio test of all the removed variables together."""
+    everything = design_matrix(train, list(train.columns.drop(EXCLUDED)))
+    selected = design_matrix(train, SELECTED)
+    lrt = 2 * (
+        log_likelihood(everything, train["Churn"]) - log_likelihood(selected, train["Churn"])
+    )
+    df = everything.shape[1] - selected.shape[1]
+    return {"lrt": lrt, "df": df, "p_value": chi2.sf(lrt, df)}
+
+
 def fit_model(train: pd.DataFrame) -> LogisticRegression:
     """Unpenalized logistic regression on the selected variables."""
     model = LogisticRegression(alpha=0, tol=1e-8, max_iter=5000)
@@ -74,6 +85,18 @@ def fit_model(train: pd.DataFrame) -> LogisticRegression:
 
 if __name__ == "__main__":
     train, _ = split_customers(load_customers())
+
+    # Selection - remove the weakest variable until all pass
+    selected = select_variables(train)
+    if set(selected) != set(SELECTED):
+        raise ValueError(f"SELECTED is out of date. Selection gives {selected}")
+    print(lrt_table(train, SELECTED).to_string())
+    joint = joint_test(train)
+    print(f"Removed variables together: p = {joint['p_value']:.5f}")
+
+    # Multicollinearity - one VIF per selected variable
+    print(vif_table(train[SELECTED]).round(2).to_string())
+
     x = design_matrix(train, SELECTED)
     model = fit_model(train)
 

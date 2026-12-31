@@ -110,8 +110,9 @@ Add the setup, run, test, and eval commands here as they are created.
 - Run the app: `streamlit run app.py`
 - Build the playbook index: `python playbook_index.py`
 - Assumption checks: `python assumptions.py`
-- Final model: `python model.py`
+- Variable selection and final model: `python model.py`
 - Test set results: `python evaluate.py`
 - Unit tests: `python -m unittest`
 - Retrieval eval: `python eval_retrieval.py`
+- Search comparison: `python compare_search.py`
 - Agent evals (paid, ask first): `python eval_agent.py`

@@ -25,13 +25,24 @@ python playbook_index.py        # build the playbook index, needed before search
 streamlit run app.py            # chat app
 python evaluate.py              # test set AUC and calibration
 python assumptions.py           # assumption checks
-python model.py                 # odds ratios and influence
+python model.py                 # variable selection, odds ratios, and influence
 python eval_retrieval.py        # playbook search quality
+python compare_search.py        # search methods side by side
 python -m unittest              # unit tests, no API key needed
 python eval_agent.py            # agent evals, costs money
 ```
 
 The chat app and agent evals read `ANTHROPIC_API_KEY` from a `.env` file.
+
+### Where each number comes from
+
+| Command | Numbers in this README |
+|---|---|
+| `python evaluate.py` | Customer counts, AUC and its interval, risk group table |
+| `python assumptions.py` | Linearity tests, starting VIFs, separation, R² of price on services |
+| `python model.py` | Variable selection, odds ratios, final VIFs, Cook's distance, joint test |
+| `python compare_search.py` | Search method table |
+| `python eval_agent.py` | Agent evals. Claude's wording varies, so the score can change between runs |
 
 ## The churn model
 

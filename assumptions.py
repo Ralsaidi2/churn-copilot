@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 from scipy.stats import chi2
-from sklearn.linear_model import LogisticRegression
+from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.metrics import log_loss
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import SplineTransformer, StandardScaler
@@ -13,6 +13,17 @@ from data import load_customers, split_customers
 NUMERIC = ["tenure", "MonthlyCharges", "TotalCharges"]
 ALPHA = 0.002
 KNOTS = 5
+SERVICES = [
+    "PhoneService",
+    "MultipleLines",
+    "InternetService",
+    "OnlineSecurity",
+    "OnlineBackup",
+    "DeviceProtection",
+    "TechSupport",
+    "StreamingTV",
+    "StreamingMovies",
+]
 
 
 def separation_table(train: pd.DataFrame) -> pd.DataFrame:
@@ -99,6 +110,13 @@ def vif_table(predictors: pd.DataFrame) -> pd.DataFrame:
     )
 
 
+def services_r_squared(train: pd.DataFrame) -> float:
+    """Share of monthly charges explained by a customer's services."""
+    services = pd.get_dummies(train[SERVICES], drop_first=True, dtype=float)
+    line = LinearRegression().fit(services, train["MonthlyCharges"])
+    return line.score(services, train["MonthlyCharges"])
+
+
 def cooks_distance(x: pd.DataFrame, y: pd.Series, churn_prob: np.ndarray) -> pd.Series:
     """Influence of each customer on the fitted coefficients."""
     # Leverage - how unusual each customer's variables are
@@ -117,3 +135,4 @@ if __name__ == "__main__":
     print(separation_table(train).round(3).to_string())
     print(linearity_table(train).to_string())
     print(vif_table(train.drop(columns=["customerID", "Churn", "tenure"])).round(2))
+    print(f"Monthly charges explained by services: R² = {services_r_squared(train):.3f}")
