@@ -154,7 +154,7 @@ Retrieval was measured on 50 questions, each with one right rule:
 | Search method | Right rule in top 5 | Ranked first |
 |---|---|---|
 | `all-MiniLM-L6-v2` | 41 | 28 |
-| `all-MiniLM-L6-v2` and BM25 | 40 | 25 |
+| `all-MiniLM-L6-v2` and BM25 | 40 | 26 |
 | `all-MiniLM-L6-v2` and reranking | 46 | 32 |
 | **`bge-small-en-v1.5` (used)** | **46** | **29** |
 
