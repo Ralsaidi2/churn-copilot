@@ -1,0 +1,34 @@
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#0F62FE"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EDF5FF"
+textColor = "#12233F"
+borderColor = "#C6DBFF"
+baseRadius = "1.25rem"
+buttonRadius = "full"
+
+# Accent - IBM blue
+blueTextColor = "#0F62FE"
+blueBackgroundColor = "#EDF5FF"
+
+# Risk colors - red is high, orange is medium, green is low
+redBackgroundColor = "#FFE8EC"
+redTextColor = "#B4233C"
+orangeBackgroundColor = "#FFF0DC"
+orangeTextColor = "#9A4B00"
+yellowBackgroundColor = "#FFF0DC"
+yellowTextColor = "#9A4B00"
+greenBackgroundColor = "#E0F7EC"
+greenTextColor = "#11694A"
+
+# Model estimates - violet
+violetBackgroundColor = "#F1EBFF"
+violetTextColor = "#5B34C4"
+
+[theme.sidebar]
+backgroundColor = "#EDF5FF"
+secondaryBackgroundColor = "#FFFFFF"

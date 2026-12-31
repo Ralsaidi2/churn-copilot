@@ -1,0 +1,73 @@
+"""Unit tests for the chat app, using a fake client in place of Claude."""
+
+import os
+import unittest
+from unittest.mock import patch
+
+from streamlit.testing.v1 import AppTest
+
+from scoring import CUSTOMERS, score_customer, score_everyone
+from test_agent import Fake, FakeClient, text_reply, tool_call, tool_reply
+
+CUSTOMER = CUSTOMERS.index[CUSTOMERS["Contract"] == "Month-to-month"][0]
+
+
+def open_app() -> AppTest:
+    """The app with nothing selected."""
+    return AppTest.from_file("app.py", default_timeout=60).run()
+
+
+class AppTests(unittest.TestCase):
+    def setUp(self) -> None:
+        environment = patch.dict(os.environ, {"ANTHROPIC_API_KEY": "fake"})
+        environment.start()
+        self.addCleanup(environment.stop)
+
+    def test_opening_screen_opens_top_customer(self) -> None:
+        app = open_app()
+        top = list(score_everyone().index[:5])
+        self.assertEqual([b.label for b in app.button[:5]], top)
+        app.button[0].click().run()
+        self.assertFalse(app.exception)
+        self.assertEqual(app.selectbox[0].value, top[0])
+        self.assertNotIn("Your customers at a glance", [h.value for h in app.header])
+
+    def test_customer_panel_shows_model_score(self) -> None:
+        app = open_app()
+        app.selectbox[0].select(CUSTOMER).run()
+        cards = [*app.error, *app.warning, *app.success]
+        expected = f"{score_customer(CUSTOMER)['leave_in_100']} in 100"
+        self.assertEqual(len(cards), 1)
+        self.assertIn(expected, cards[0].value)
+
+    def test_answer_shows_what_if_card_and_text(self) -> None:
+        call = tool_call("what_if", customer_id=CUSTOMER, changes={"Contract": "Two year"})
+        citation = Fake(title="CON-2 Early termination fee")
+        client = FakeClient(tool_reply(call), text_reply("It costs $240", citations=[citation]))
+        app = open_app()
+        app.selectbox[0].select(CUSTOMER).run()
+        with patch("anthropic.Anthropic", return_value=client):
+            app.chat_input[0].set_value("What if two years?").run()
+        self.assertFalse(app.exception)
+        self.assertEqual([m.label for m in app.metric], ["Now", "With this change"])
+        self.assertIn("It costs \\$240", [m.value for m in app.markdown])
+
+    def test_changing_customer_starts_new_chat(self) -> None:
+        app = open_app()
+        with patch("anthropic.Anthropic", return_value=FakeClient(text_reply("Hello"))):
+            app.chat_input[0].set_value("Hi").run()
+        self.assertEqual(len(app.session_state.turns), 1)
+        app.selectbox[0].select(CUSTOMER).run()
+        self.assertEqual(len(app.session_state.turns), 0)
+
+    def test_failure_shows_message_and_keeps_chat(self) -> None:
+        app = open_app()
+        client = FakeClient(text_reply("", "refusal"))
+        with patch("anthropic.Anthropic", return_value=client), self.assertLogs(level="ERROR"):
+            app.chat_input[0].set_value("Hi").run()
+        self.assertIn("Something went wrong", app.error[-1].value)
+        self.assertEqual(app.session_state.messages, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
