@@ -117,3 +117,5 @@ Add the setup, run, test, and eval commands here as they are created.
 - Model comparison and risk cutoffs: `python compare_models.py`
 - Search comparison: `python compare_search.py`
 - Agent evals (paid, ask first): `python eval_agent.py`
+- Unseen agent evals on three models (about $2, ask first): `python eval_unseen.py`. Never tune the
+  prompt on these questions.

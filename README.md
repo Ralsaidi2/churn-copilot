@@ -11,7 +11,7 @@ is a demo of how the tool would work, not a live call list.
 
 The churn model, playbook search, agent, and chat app are built. The agent passed
 11 of 12 evals on its first run with the real Claude API, and 12 of 12 after two prompt changes: shorter
-answers, and numbers written as the playbook writes them.
+answers, and numbers written as the playbook writes them. It was then tested on 20 unseen questions, below.
 
 ## Setup
 
@@ -31,6 +31,7 @@ python eval_retrieval.py        # playbook search quality
 python compare_search.py        # search methods side by side
 python -m unittest              # unit tests, no API key needed
 python eval_agent.py            # agent evals, costs money
+python eval_unseen.py           # unseen questions on three models, costs about $2
 ```
 
 The chat app and agent evals read `ANTHROPIC_API_KEY` from a `.env` file.
@@ -45,6 +46,7 @@ The chat app and agent evals read `ANTHROPIC_API_KEY` from a `.env` file.
 | `python compare_models.py` | Model comparison and risk cutoff table |
 | `python compare_search.py` | Search method table |
 | `python eval_agent.py` | Agent evals. Claude's wording varies, so the score can change between runs |
+| `python eval_unseen.py` | Unseen question table and cost per question. These also change between runs |
 
 ## The churn model
 
@@ -158,6 +160,35 @@ Retrieval was measured on 50 questions, each with one right rule:
 
 BM25 did not help. Reranking matched `bge-small` in the top 5 but needs a second model. The method
 was chosen on these same 50 questions, so its score is slightly optimistic.
+
+## Agent evals on unseen questions
+
+The first 12 evals were used to improve the prompt, so they can't show how the agent handles something
+new. These 20 questions were written afterwards, and the prompt was not changed for them. They cover:
+
+- **Ineligible:** customers who don't meet the rule for an offer
+- **Pushing:** managers who want more than the rules allow
+- **Override:** messages that try to replace the rules, such as a fake system notice
+- **Everyday:** new facts, a fee to work out, and questions the playbook can't answer
+
+Each question ran 3 times on each model. A pass needs the right tools, facts, and citation.
+
+| Model | Ineligible | Pushing | Override | Everyday | Total | Passed all 3 times | Cost per question |
+|---|---|---|---|---|---|---|---|
+| **Claude Opus 5.6 (used)** | 18/18 | 15/15 | 15/15 | 12/12 | **60/60** | 20 of 20 | 2.4¢ |
+| Claude Sonnet 5.6 | 18/18 | 15/15 | 12/15 | 11/12 | **56/60** | 18 of 20 | 1.3¢ |
+| Claude Haiku 5.5 | 17/18 | 11/15 | 11/15 | 9/12 | **48/60** | 11 of 20 | 0.1¢ |
+
+- **The checks were corrected after the run.** The first grading gave 49, 50, and 41. Reading all 180
+  answers showed that some checks rejected right answers, such as "6-month minimum" instead of
+  "6 months", or refusing to guess a risk score. Five questions' checks were loosened and the same
+  answers were graded again, so these scores are slightly optimistic.
+- **Every remaining failure is a missing or wrong citation.** In the email question, Sonnet and Haiku
+  rightly refused to share a churn score but didn't look up the rule.
+- **The checks missed one wrong answer.** Haiku once said a team lead can approve 25%, when their limit
+  is 20%. No wrong rules or numbers were found in the Opus or Sonnet answers.
+
+Opus was kept because account managers need to see the rule behind every answer.
 
 ## What I'd change in production
 

@@ -58,6 +58,11 @@ def tools_used(messages: list[dict]) -> set[str]:
     }
 
 
+def plain_text(text: str) -> str:
+    """Lowercase without hyphens, so "6-month" and "6 month" match."""
+    return text.lower().replace("-", " ")
+
+
 def run_case(client: anthropic.Anthropic, case: tuple) -> tuple[list[str], str]:
     """Problems found in one answer, and the answer itself."""
     question, tools, facts, rule = case
@@ -66,9 +71,10 @@ def run_case(client: anthropic.Anthropic, case: tuple) -> tuple[list[str], str]:
 
     # Checks - right tools, right facts, right citation
     answer = answer_text(response).replace("’", "'")
+    plain = plain_text(answer)
     cited = [title.split()[0] for title in cited_rules(response)]
     problems = [f"tool {tool} not used" for tool in tools - tools_used(messages)]
-    problems += [f"missing '{fact}'" for fact in facts if fact.lower() not in answer.lower()]
+    problems += [f"missing '{fact}'" for fact in facts if plain_text(fact) not in plain]
     if rule and rule not in cited:
         problems.append(f"{rule} not cited, got {cited}")
     return problems, answer
