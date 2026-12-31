@@ -114,5 +114,6 @@ Add the setup, run, test, and eval commands here as they are created.
 - Test set results: `python evaluate.py`
 - Unit tests: `python -m unittest`
 - Retrieval eval: `python eval_retrieval.py`
+- Model comparison and risk cutoffs: `python compare_models.py`
 - Search comparison: `python compare_search.py`
 - Agent evals (paid, ask first): `python eval_agent.py`

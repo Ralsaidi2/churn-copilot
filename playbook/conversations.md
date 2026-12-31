@@ -26,8 +26,8 @@ Do not open with a retention discount. Offer one thing at a time and wait for an
 
 | Risk level | Customers like this who leave | Contact within |
 |---|---|---|
-| High | 60 or more in 100 | 3 business days |
-| Medium | 30 to 59 in 100 | 10 business days |
+| High | 50 or more in 100 | 3 business days |
+| Medium | 30 to 49 in 100 | 10 business days |
 | Low | Under 30 in 100 | No special contact |
 
 Risk decides how soon you call. It does not decide which discount the customer can have. A high-risk customer must still meet the rules for each offer. Low-risk customers should not be offered a retention discount unless they raise a concern themselves.

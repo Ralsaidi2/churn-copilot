@@ -35,7 +35,7 @@ def leave_in_100(customer: pd.DataFrame) -> int:
 
 def risk_level(leavers: int) -> str:
     """Risk level from playbook rule RET-4."""
-    if leavers >= 60:
+    if leavers >= 50:
         return "High"
     if leavers >= 30:
         return "Medium"

@@ -26,6 +26,7 @@ streamlit run app.py            # chat app
 python evaluate.py              # test set AUC and calibration
 python assumptions.py           # assumption checks
 python model.py                 # variable selection, odds ratios, and influence
+python compare_models.py        # model comparison and risk cutoffs
 python eval_retrieval.py        # playbook search quality
 python compare_search.py        # search methods side by side
 python -m unittest              # unit tests, no API key needed
@@ -41,6 +42,7 @@ The chat app and agent evals read `ANTHROPIC_API_KEY` from a `.env` file.
 | `python evaluate.py` | Customer counts, AUC and its interval, risk group table |
 | `python assumptions.py` | Linearity tests, starting VIFs, separation, R² of price on services |
 | `python model.py` | Variable selection, odds ratios, final VIFs, Cook's distance, joint test |
+| `python compare_models.py` | Model comparison and risk cutoff table |
 | `python compare_search.py` | Search method table |
 | `python eval_agent.py` | Agent evals. Claude's wording varies, so the score can change between runs |
 
@@ -97,6 +99,36 @@ All checks use the training data only.
 | Separation | Every category level against churn | No empty cells |
 | Influence | Cook's distance | The highest is 0.004, far below the usual concern level of 1 |
 | Independence | Argued from the data | One row per customer and no repeated IDs |
+
+### Compared with gradient boosting
+
+Both models were compared with 5-fold cross-validation on the training data. In each round, variables
+were selected again for logistic regression, and settings were tuned again for gradient boosting.
+
+| Model | Average AUC | Range across rounds |
+|---|---|---|
+| Logistic regression (used) | 0.844 | 0.832 to 0.853 |
+| Gradient boosting | 0.847 | 0.830 to 0.860 |
+
+Gradient boosting scored 0.003 higher, far less than either model varies from round to round. Logistic
+regression was kept because its reasons for each score are easy to explain to an account manager.
+
+### Where high risk starts
+
+High risk starts at 50 in 100. The cutoff was chosen from held-out predictions on the training data,
+not from the test set.
+
+| High risk starts at | Customers flagged | Leavers caught | Flagged customers who leave |
+|---|---|---|---|
+| 30 in 100 | 38% | 76% | 53% |
+| 40 in 100 | 29% | 67% | 60% |
+| **50 in 100 (used)** | **22%** | **54%** | **65%** |
+| 60 in 100 | 14% | 38% | 70% |
+| 70 in 100 | 8% | 23% | 77% |
+
+A lower cutoff catches more leavers but means more calls to customers who would have stayed. The right
+choice depends on how many calls the team can make. Medium risk starts at 30, so about 24% of leavers
+are still rated low risk.
 
 ### Limitations
 
