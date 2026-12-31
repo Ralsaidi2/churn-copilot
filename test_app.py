@@ -68,6 +68,15 @@ class AppTests(unittest.TestCase):
         self.assertIn("Something went wrong", app.error[-1].value)
         self.assertEqual(app.session_state.messages, [])
 
+    def test_data_page_search(self) -> None:
+        page = AppTest.from_file("customer_data.py", default_timeout=60).run()
+        self.assertEqual(len(page.dataframe[0].value), len(CUSTOMERS))
+        self.assertNotIn("Churn", page.dataframe[0].value.columns)
+        for search, expected in [(CUSTOMER.lower(), [CUSTOMER]), ("no such id", [])]:
+            page.text_input[0].set_value(search).run()
+            self.assertEqual(list(page.dataframe[0].value.index), expected)
+        self.assertFalse(page.exception)
+
 
 if __name__ == "__main__":
     unittest.main()

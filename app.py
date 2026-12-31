@@ -80,7 +80,7 @@ def show_overview() -> None:
             show_level_card(level, f"### {(scores['level'] == level).sum():,}\n{level} risk")
 
     # Call list - the five at highest risk
-    st.subheader("Call these first")
+    st.subheader("Highest risk customers")
     with st.container(border=True, gap="xxsmall"):
         for customer in scores.head(5).itertuples():
             name, risk, tenure, bill = st.columns([3, 2, 2, 2], vertical_alignment="center")
@@ -182,49 +182,63 @@ def ask(question: str, customer_id: str | None) -> None:
     st.session_state.turns.append((question, response, what_if_results(messages[start:])))
 
 
+def copilot_page() -> None:
+    """Customer panel and chat."""
+    # Left panel - customer picker and risk
+    with st.sidebar:
+        st.title(":blue[Retention Copilot]")
+        customer_id = st.selectbox(
+            "Customer",
+            CUSTOMERS.index,
+            index=None,
+            placeholder="Pick or search an ID",
+            key="customer_id",
+            on_change=start_new_chat,
+        )
+        if customer_id:
+            show_customer(customer_id)
+        st.caption("Larkline Telecom and its playbook are fictional.")
+
+    # Chat - earlier turns, then suggestions if it is empty
+    for turn in st.session_state.turns:
+        show_turn(*turn)
+
+    question = st.chat_input("Ask about this customer or the playbook")
+    if not st.session_state.turns:
+        if customer_id:
+            st.header("How can I help?")
+        else:
+            show_overview()
+        with st.container(horizontal=True):
+            for suggestion in CUSTOMER_QUESTIONS if customer_id else PLAYBOOK_QUESTIONS:
+                if st.button(suggestion, type="primary"):
+                    question = suggestion
+
+    if question:
+        with st.chat_message("user", avatar="👤"):
+            st.markdown(plain(question))
+        try:
+            ask(question, customer_id)
+        except (RuntimeError, anthropic.APIError):
+            # Failure - simple message on screen, full error in the terminal
+            logging.exception("Question failed")
+            st.error("Something went wrong. Please try again.")
+        else:
+            st.rerun()
+
+
 load_dotenv()
 st.set_page_config(page_title="Retention Copilot", page_icon=":material/support_agent:")
 if "turns" not in st.session_state:
     start_new_chat()
 
-# Left panel - customer picker and risk
-with st.sidebar:
-    st.title(":blue[Retention Copilot]")
-    customer_id = st.selectbox(
-        "Customer",
-        CUSTOMERS.index,
-        index=None,
-        placeholder="Pick or search an ID",
-        key="customer_id",
-        on_change=start_new_chat,
-    )
-    if customer_id:
-        show_customer(customer_id)
-    st.caption("Larkline Telecom and its playbook are fictional.")
+# Selected customer - kept while another page is open
+if "customer_id" in st.session_state:
+    st.session_state.customer_id = st.session_state.customer_id
 
-# Chat - earlier turns, then suggestions if it is empty
-for turn in st.session_state.turns:
-    show_turn(*turn)
-
-question = st.chat_input("Ask about this customer or the playbook")
-if not st.session_state.turns:
-    if customer_id:
-        st.header("How can I help?")
-    else:
-        show_overview()
-    with st.container(horizontal=True):
-        for suggestion in CUSTOMER_QUESTIONS if customer_id else PLAYBOOK_QUESTIONS:
-            if st.button(suggestion, type="primary"):
-                question = suggestion
-
-if question:
-    with st.chat_message("user", avatar="👤"):
-        st.markdown(plain(question))
-    try:
-        ask(question, customer_id)
-    except (RuntimeError, anthropic.APIError):
-        # Failure - simple message on screen, full error in the terminal
-        logging.exception("Question failed")
-        st.error("Something went wrong. Please try again.")
-    else:
-        st.rerun()
+# Pages - links at the top of the left panel
+pages = [
+    st.Page(copilot_page, title="Copilot", icon=":material/support_agent:"),
+    st.Page("customer_data.py", title="Customer data", icon=":material/table:"),
+]
+st.navigation(pages).run()
