@@ -1,4 +1,4 @@
-"""Retention copilot: hand-written agent loop over three read-only tools."""
+"""Retention copilot: agent loop built without a framework, with three read-only tools."""
 
 import json
 from collections.abc import Callable
