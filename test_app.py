@@ -24,7 +24,7 @@ class AppTests(unittest.TestCase):
     def setUp(self) -> None:
         # Tracing off - fake questions stay out of Phoenix
         environment = patch.dict(
-            os.environ, {"ANTHROPIC_API_KEY": "fake", "OTEL_SDK_DISABLED": "true"}
+            os.environ, {"ANTHROPIC_API_KEY": "fake", "PHOENIX_ENABLED": "false"}
         )
         environment.start()
         self.addCleanup(environment.stop)

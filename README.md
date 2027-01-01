@@ -3,7 +3,10 @@ A chat app for telecom account managers. Ask it how likely a customer is to leav
 what you're allowed to offer them. It runs on the Claude API and a logistic regression
 model.
 
-![Opening screen: average risk, customers at each risk level, and the highest risk customers](images/home.png)
+**Test AUC 0.841 · right rule in the top 5 for 46 of 50 searches · 60/60 on unseen agent evals** (after
+correcting five checks)
+
+![An answer in the app: the risk now and on a one-year contract, whether the customer can have the offer, and the rule it came from](images/answer.png)
 
 Larkline Telecom and its sales playbook are made up. The customers come from IBM's public Telco churn
 sample, which is old data: 561 of the 2,113 customers in the app have already left. Treat the app as a
@@ -36,72 +39,24 @@ There are three parts, and each one has a single job.
 
 Claude is told never to make up a risk score or a discount. Scores come from the model and rules come from the playbook.
 
-### Following one question through
+### One question, start to finish
 
-Say a manager asks: "Can 1452-KIOVK get the fiber save offer, and what would a one-year contract do to their
-risk?"
+The answer at the top of this page came from five steps, recorded here in Phoenix:
 
-```
-question
-   |
-   v
-Claude  ---- asks for --->  score_customer     45 in 100 leave. Fiber, month-to-month, 22 months with us
-   ^                        what_if            26 in 100 on a one-year contract
-   |                        search_playbook    DISC-8: the rule for the fiber save offer
-   |                               |
-   +-------- results go back ------+
-   |
-   v
-answer, with the rule it used
-```
+![Phoenix timeline: a call to Claude, three tool calls, and a second call to Claude](images/trace.png)
 
-1. Claude reads the question and sees it needs facts it doesn't have.
-2. It asks for tools. Claude can't run anything itself, so it replies with a tool's name and inputs, and the
-   app's code runs it.
-3. The results go back to Claude. It checks the customer against DISC-8: fiber, month-to-month, and at least 6
-   months with the company. This customer fits.
-4. If it has enough, it answers. If not, it asks for another tool and goes around again.
+1. Claude reads the question and asks for three tools.
+2. `score_customer` returns the risk, 45 in 100, along with the customer's account details.
+3. `what_if` scores the same customer on a one-year contract: 26 in 100.
+4. `search_playbook` finds DISC-8, the rule for the fiber save offer.
+5. Claude checks the customer against the rule and writes the answer with a link to it.
 
-### The agent is a loop
+What-if scores describe what similar customers did in the past. They can't promise that a new contract will make
+this customer stay.
 
-"Agent" sounds complicated, but this one is a `for` loop around an API call. Here's the idea,
-shortened from `run_agent` in `agent.py`:
+### The home screen
 
-```python
-for _ in range(MAX_TURNS):
-    response = client.messages.create(model=MODEL, tools=TOOLS, messages=messages, ...)
-    messages.append({"role": "assistant", "content": response.content})
-
-    if response.stop_reason == "end_turn":      # Claude is done
-        return response
-
-    results = [run_tool(block) for block in response.content if block.type == "tool_use"]
-    messages.append({"role": "user", "content": results})      # hand the results back
-```
-
-`messages` is the agent's whole memory. Each time around, Claude sees the question, the tools it asked for, and
-what came back. The full version also handles refusals and cut-off replies, and it gives up after 8 turns.
-
-### How the playbook search works
-
-Sending the whole playbook with every question would be wasteful, so the app looks up the few rules that matter.
-This is called retrieval-augmented generation, or RAG.
-
-1. Each rule is turned into a list of numbers that captures its meaning. This happens once and gets saved.
-2. The search is turned into numbers the same way.
-3. Cosine similarity compares them, and the 5 closest rules go to Claude.
-
-That's how "can I knock off a late charge?" can find a rule called "Waiving a late fee" with few words in
-common.
-
-### Why the model can explain itself
-
-Logistic regression gives every variable its own weight. For one customer, the app multiplies each weight by how
-far that customer is from average and sorts the results. That's where "raises risk" and "lowers risk" come from.
-
-What-if questions use the same model. The app changes one thing about the customer and scores them again. The
-answer describes what similar customers did in the past. It can't promise that switching contracts will make this
-one stay.
+![Home screen: average risk, customers at each risk level, and the highest risk customers](images/home.png)
 
 ## Decisions I made along the way
 
@@ -119,7 +74,8 @@ line can't follow. I split tenure into 7 groups.
 of them, up from 38%, in exchange for more calls.
 
 **Agent framework or a plain loop?** I asked for a plain loop with no framework, because I wanted to see what an
-agent does at each step. The search is plain `numpy` for the same reason. With 98 rules, a vector database would be extra weight.
+agent does at each step. The search is plain `numpy` for the same reason. With 98 rules, a vector database would be
+extra weight.
 
 **Which search model?** The first one missed 9 of 50 test questions. Adding keyword search didn't
 help. Reranking and switching to a different model both got the misses down to 4, and switching was simpler.
@@ -165,8 +121,14 @@ python3.14 -m venv ~/phoenix-env
 PHOENIX_TELEMETRY_ENABLED=false ~/phoenix-env/bin/phoenix serve
 ```
 
-Run the app in a second terminal, ask it something, then open `http://localhost:6006`. The app works fine
-without Phoenix, though you'll see warnings in the terminal about traces it couldn't send.
+Then start the app in a second terminal with tracing turned on, ask it something, and open
+`http://localhost:6006`:
+
+```bash
+PHOENIX_ENABLED=true streamlit run app.py
+```
+
+Without that setting, the app doesn't try to connect to Phoenix.
 
 ### Where each number comes from
 

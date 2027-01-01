@@ -247,7 +247,11 @@ def copilot_page() -> None:
 
 
 load_dotenv()
-start_tracing()
+
+# Tracing - only when asked for
+if os.environ.get("PHOENIX_ENABLED") == "true":
+    start_tracing()
+
 st.set_page_config(page_title="Retention Copilot", page_icon=":material/support_agent:")
 if "turns" not in st.session_state:
     start_new_chat()
