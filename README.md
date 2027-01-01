@@ -36,6 +36,21 @@ python eval_unseen.py           # unseen questions on three models, costs about 
 
 The chat app and agent evals read `ANTHROPIC_API_KEY` from a `.env` file.
 
+### See the agent's steps
+
+[Phoenix](https://github.com/Arize-ai/phoenix) shows each question as a timeline: every Claude call,
+every tool call with its input and result, and the tokens used. It is optional and runs on your laptop.
+It needs its own environment because it uses an older `anthropic` version than this project.
+
+```bash
+python3.14 -m venv ~/phoenix-env
+~/phoenix-env/bin/pip install arize-phoenix==23.5.0
+PHOENIX_TELEMETRY_ENABLED=false ~/phoenix-env/bin/phoenix serve
+```
+
+Run the app in a second terminal, ask a question, then open `http://localhost:6006`. Without Phoenix,
+the app still works, but the terminal shows warnings that traces could not be sent.
+
 ### Where each number comes from
 
 | Command | Numbers in this README |

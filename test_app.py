@@ -20,9 +20,12 @@ def open_app() -> AppTest:
 
 
 class AppTests(unittest.TestCase):
-    # Before each test - set a fake API key, then remove it after
+    # Before each test - set a fake API key and turn tracing off, then undo both after
     def setUp(self) -> None:
-        environment = patch.dict(os.environ, {"ANTHROPIC_API_KEY": "fake"})
+        # Tracing off - fake questions stay out of Phoenix
+        environment = patch.dict(
+            os.environ, {"ANTHROPIC_API_KEY": "fake", "OTEL_SDK_DISABLED": "true"}
+        )
         environment.start()
         self.addCleanup(environment.stop)
 

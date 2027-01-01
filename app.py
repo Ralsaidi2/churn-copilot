@@ -8,6 +8,7 @@ import anthropic
 import streamlit as st
 from anthropic.types import Message
 from dotenv import load_dotenv
+from phoenix.otel import register
 
 from agent import answer_text, cited_rules, run_agent
 from scoring import (
@@ -48,6 +49,17 @@ PLAYBOOK_QUESTIONS = [
     "What does it cost to leave a contract early?",
     "How do referrals work?",
 ]
+
+
+@st.cache_resource
+def start_tracing() -> None:
+    """Send every Claude call to Phoenix. Runs once, not on every click."""
+    register(
+        project_name="churn-copilot",
+        endpoint="http://localhost:6006/v1/traces",
+        auto_instrument=True,
+        batch=True,
+    )
 
 
 def plain(text: str) -> str:
@@ -235,6 +247,7 @@ def copilot_page() -> None:
 
 
 load_dotenv()
+start_tracing()
 st.set_page_config(page_title="Retention Copilot", page_icon=":material/support_agent:")
 if "turns" not in st.session_state:
     start_new_chat()

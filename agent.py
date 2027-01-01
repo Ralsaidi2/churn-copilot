@@ -5,6 +5,7 @@ from collections.abc import Callable
 
 import anthropic
 from anthropic.types import Message, ToolUseBlock
+from opentelemetry import trace
 
 from scoring import CHANGEABLE, CUSTOMERS, score_customer, what_if
 from search import search_playbook
@@ -12,6 +13,9 @@ from search import search_playbook
 MODEL = "claude-opus-5-6"
 MAX_TOKENS = 16000
 MAX_TURNS = 8
+
+# Tracer - records steps when tracing is on, does nothing when it is off
+TRACER = trace.get_tracer("agent")
 
 SYSTEM_PROMPT = """You help account managers at Larkline Telecom, a fictional company, keep customers.
 They are busy and not technical.
@@ -67,8 +71,7 @@ TOOLS = [
     {
         "name": "what_if",
         "description": "Get the model's risk estimate for a customer if their contract, payment "
-        "method, or services were different. Include only what changes. It cannot score discounts "
-        "or prices.",
+        "method, or services were different. Include only what changes. It cannot score discounts or prices.",
         "strict": True,
         "input_schema": {
             "type": "object",
@@ -132,6 +135,22 @@ def run_tool(tool: ToolUseBlock) -> dict:
     return {**result, "content": content}
 
 
+def traced_tool(tool: ToolUseBlock) -> dict:
+    """Run one tool call and record its input and output."""
+    with TRACER.start_as_current_span(tool.name) as span:
+        result = run_tool(tool)
+        span.set_attributes(
+            {
+                "openinference.span.kind": "TOOL",
+                "input.value": json.dumps(tool.input),
+                "output.value": json.dumps(result["content"]),
+            }
+        )
+    return result
+
+
+# Question - one timeline that holds every step below
+@TRACER.start_as_current_span("question", attributes={"openinference.span.kind": "AGENT"})
 def run_agent(
     client: anthropic.Anthropic,
     messages: list[dict],
@@ -169,7 +188,7 @@ def run_agent(
             for block in response.content:
                 if block.type == "tool_use":
                     on_tool(block.name)
-                    results.append(run_tool(block))
+                    results.append(traced_tool(block))
             messages.append({"role": "user", "content": results})
 
         # Paused - loop again so Claude can continue
